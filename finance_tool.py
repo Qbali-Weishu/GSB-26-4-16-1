@@ -213,7 +213,7 @@ class FinanceTool:
         title = ctk.CTkLabel(
             header,
             text="📁 文件选择",
-            font=ctk.CTkFont(size=15, weight="semibold"),
+            font=ctk.CTkFont(size=15, weight="bold"),
             text_color=self.colors['text_primary']
         )
         title.pack(side="left")
@@ -235,7 +235,7 @@ class FinanceTool:
         browse_btn = ctk.CTkButton(
             content,
             text="选择文件",
-            font=ctk.CTkFont(size=14, weight="medium"),
+            font=ctk.CTkFont(size=14),
             height=42,
             corner_radius=10,
             fg_color=self.colors['accent'],
@@ -254,7 +254,7 @@ class FinanceTool:
         title = ctk.CTkLabel(
             header,
             text="📊 选择金额列",
-            font=ctk.CTkFont(size=15, weight="semibold"),
+            font=ctk.CTkFont(size=15, weight="bold"),
             text_color=self.colors['text_primary']
         )
         title.pack(side="left")
@@ -318,7 +318,7 @@ class FinanceTool:
         title = ctk.CTkLabel(
             header,
             text="💾 输出设置",
-            font=ctk.CTkFont(size=15, weight="semibold"),
+            font=ctk.CTkFont(size=15, weight="bold"),
             text_color=self.colors['text_primary']
         )
         title.pack(side="left")
@@ -419,7 +419,7 @@ class FinanceTool:
         title = ctk.CTkLabel(
             header,
             text="⚡ 操作",
-            font=ctk.CTkFont(size=15, weight="semibold"),
+            font=ctk.CTkFont(size=15, weight="bold"),
             text_color=self.colors['text_primary']
         )
         title.pack(side="left")
