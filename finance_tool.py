@@ -8,78 +8,312 @@ class FinanceTool:
     def __init__(self, root):
         self.root = root
         self.root.title("财务金额大写转换工具")
-        self.root.geometry("700x650")
+        self.root.geometry("1400x800")
         self.root.resizable(True, True)
         
         self.file_path = None
         self.df = None
         self.selected_columns = []
+        self.tree_columns = []
         
-        self.create_widgets()
+        self.setup_styles()
+        self.create_layout()
     
-    def create_widgets(self):
-        padding_options = {'padx': 10, 'pady': 10}
+    def setup_styles(self):
+        style = ttk.Style()
+        style.theme_use('clam')
         
-        file_frame = ttk.LabelFrame(self.root, text="文件选择", padding=10)
-        file_frame.pack(fill='x', **padding_options)
+        colors = {
+            'bg_main': '#f5f7fa',
+            'bg_card': '#ffffff',
+            'bg_sidebar': '#2c3e50',
+            'bg_sidebar_hover': '#34495e',
+            'text_main': '#2c3e50',
+            'text_light': '#7f8c8d',
+            'text_white': '#ecf0f1',
+            'accent': '#3498db',
+            'accent_hover': '#2980b9',
+            'success': '#27ae60',
+            'success_hover': '#219a52',
+            'warning': '#f39c12',
+            'danger': '#e74c3c',
+            'border': '#e0e6ed',
+        }
         
-        self.file_label = ttk.Label(file_frame, text="未选择文件", foreground='gray')
-        self.file_label.pack(side='left', padx=5)
+        self.colors = colors
         
-        ttk.Button(file_frame, text="选择文件", command=self.select_file).pack(side='right', padx=5)
+        style.configure('Main.TFrame', background=colors['bg_main'])
         
-        column_frame = ttk.LabelFrame(self.root, text="选择金额列", padding=10)
-        column_frame.pack(fill='both', expand=True, **padding_options)
+        style.configure('Card.TFrame', background=colors['bg_card'])
+        style.configure('Card.TLabelframe', background=colors['bg_card'])
+        style.configure('Card.TLabelframe.Label', 
+                       background=colors['bg_card'],
+                       foreground=colors['text_main'],
+                       font=('Microsoft YaHei UI', 12, 'bold'))
         
-        self.column_listbox = tk.Listbox(column_frame, selectmode='multiple', height=8)
-        self.column_listbox.pack(fill='both', expand=True, padx=5, pady=5)
+        style.configure('Accent.TButton',
+                       background=colors['accent'],
+                       foreground='white',
+                       font=('Microsoft YaHei UI', 11),
+                       padding=(20, 10))
+        style.map('Accent.TButton',
+                 background=[('active', colors['accent_hover']), ('pressed', colors['accent_hover'])])
         
-        column_btn_frame = ttk.Frame(column_frame)
-        column_btn_frame.pack(fill='x', pady=5)
+        style.configure('Success.TButton',
+                       background=colors['success'],
+                       foreground='white',
+                       font=('Microsoft YaHei UI', 11, 'bold'),
+                       padding=(30, 12))
+        style.map('Success.TButton',
+                 background=[('active', colors['success_hover']), ('pressed', colors['success_hover'])])
         
-        ttk.Button(column_btn_frame, text="全选", command=self.select_all_columns).pack(side='left', padx=5)
-        ttk.Button(column_btn_frame, text="取消全选", command=self.deselect_all_columns).pack(side='left', padx=5)
+        style.configure('Secondary.TButton',
+                       background=colors['bg_card'],
+                       foreground=colors['text_main'],
+                       font=('Microsoft YaHei UI', 10),
+                       padding=(15, 8),
+                       relief='solid',
+                       borderwidth=1)
+        style.map('Secondary.TButton',
+                 background=[('active', colors['bg_main'])],
+                 relief=[('pressed', 'sunken')])
         
-        output_frame = ttk.LabelFrame(self.root, text="输出设置", padding=10)
-        output_frame.pack(fill='x', **padding_options)
+        style.configure('Title.TLabel',
+                       background=colors['bg_card'],
+                       foreground=colors['text_main'],
+                       font=('Microsoft YaHei UI', 14, 'bold'))
         
-        name_frame = ttk.Frame(output_frame)
-        name_frame.pack(fill='x', pady=5)
+        style.configure('Subtitle.TLabel',
+                       background=colors['bg_card'],
+                       foreground=colors['text_light'],
+                       font=('Microsoft YaHei UI', 10))
         
-        ttk.Label(name_frame, text="输出文件名:").pack(side='left', padx=5)
-        self.output_name = ttk.Entry(name_frame)
-        self.output_name.pack(side='left', fill='x', expand=True, padx=5)
+        style.configure('Info.TLabel',
+                       background=colors['bg_card'],
+                       foreground=colors['accent'],
+                       font=('Microsoft YaHei UI', 10))
+        
+        style.configure('Treeview',
+                       background=colors['bg_card'],
+                       foreground=colors['text_main'],
+                       fieldbackground=colors['bg_card'],
+                       rowheight=30,
+                       font=('Microsoft YaHei UI', 10),
+                       borderwidth=0,
+                       relief='flat')
+        
+        style.configure('Treeview.Heading',
+                       background=colors['bg_main'],
+                       foreground=colors['text_main'],
+                       font=('Microsoft YaHei UI', 10, 'bold'),
+                       padding=(10, 8),
+                       relief='flat')
+        
+        style.map('Treeview',
+                 background=[('selected', colors['accent'])],
+                 foreground=[('selected', 'white')])
+        
+        style.configure('Custom.Horizontal.TProgressbar',
+                       background=colors['accent'],
+                       troughcolor=colors['bg_main'],
+                       borderwidth=0,
+                       relief='flat')
+        
+        style.configure('Checkbutton.TCheckbutton',
+                       background=colors['bg_card'],
+                       foreground=colors['text_main'],
+                       font=('Microsoft YaHei UI', 10))
+        
+        style.configure('Card.TEntry',
+                       fieldbackground=colors['bg_main'],
+                       foreground=colors['text_main'],
+                       borderwidth=1,
+                       relief='solid',
+                       padding=(10, 8),
+                       font=('Microsoft YaHei UI', 10))
+        
+        style.configure('Card.TCombobox',
+                       fieldbackground=colors['bg_main'],
+                       foreground=colors['text_main'],
+                       background=colors['bg_card'],
+                       borderwidth=1,
+                       relief='solid',
+                       padding=(10, 8),
+                       font=('Microsoft YaHei UI', 10))
+    
+    def create_layout(self):
+        self.root.configure(background=self.colors['bg_main'])
+        
+        main_container = ttk.Frame(self.root, style='Main.TFrame', padding=20)
+        main_container.pack(fill='both', expand=True)
+        
+        paned_window = ttk.PanedWindow(main_container, orient='horizontal')
+        paned_window.pack(fill='both', expand=True)
+        
+        left_panel = ttk.Frame(paned_window, style='Card.TFrame', padding=0)
+        right_panel = ttk.Frame(paned_window, style='Main.TFrame', padding=0)
+        
+        paned_window.add(left_panel, weight=3)
+        paned_window.add(right_panel, weight=1)
+        
+        self.create_preview_panel(left_panel)
+        self.create_control_panel(right_panel)
+    
+    def create_preview_panel(self, parent):
+        header_frame = ttk.Frame(parent, style='Card.TFrame', padding=(20, 15))
+        header_frame.pack(fill='x')
+        
+        title_frame = ttk.Frame(header_frame, style='Card.TFrame')
+        title_frame.pack(fill='x')
+        
+        ttk.Label(title_frame, text="数据预览", style='Title.TLabel').pack(side='left')
+        
+        self.file_info_label = ttk.Label(title_frame, text="请选择文件开始", style='Subtitle.TLabel')
+        self.file_info_label.pack(side='right')
+        
+        ttk.Separator(parent, orient='horizontal').pack(fill='x')
+        
+        tree_frame = ttk.Frame(parent, style='Card.TFrame')
+        tree_frame.pack(fill='both', expand=True, padx=5, pady=5)
+        
+        tree_scroll_y = ttk.Scrollbar(tree_frame, orient='vertical')
+        tree_scroll_x = ttk.Scrollbar(tree_frame, orient='horizontal')
+        
+        self.tree = ttk.Treeview(tree_frame,
+                                  yscrollcommand=tree_scroll_y.set,
+                                  xscrollcommand=tree_scroll_x.set,
+                                  show='headings',
+                                  selectmode='none')
+        
+        tree_scroll_y.config(command=self.tree.yview)
+        tree_scroll_x.config(command=self.tree.xview)
+        
+        tree_scroll_y.pack(side='right', fill='y')
+        tree_scroll_x.pack(side='bottom', fill='x')
+        self.tree.pack(side='left', fill='both', expand=True)
+        
+        footer_frame = ttk.Frame(parent, style='Card.TFrame', padding=(20, 10))
+        footer_frame.pack(fill='x')
+        
+        self.row_count_label = ttk.Label(footer_frame, text="", style='Info.TLabel')
+        self.row_count_label.pack(side='left')
+        
+        self.col_count_label = ttk.Label(footer_frame, text="", style='Info.TLabel')
+        self.col_count_label.pack(side='right')
+    
+    def create_control_panel(self, parent):
+        canvas = tk.Canvas(parent, bg=self.colors['bg_main'], highlightthickness=0)
+        scrollbar = ttk.Scrollbar(parent, orient='vertical', command=canvas.yview)
+        scrollable_frame = ttk.Frame(canvas, style='Main.TFrame')
+        
+        scrollable_frame.bind(
+            "<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+        )
+        
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw", width=400)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        
+        scrollbar.pack(side='right', fill='y')
+        canvas.pack(side='left', fill='both', expand=True)
+        
+        inner_frame = ttk.Frame(scrollable_frame, style='Main.TFrame', padding=10)
+        inner_frame.pack(fill='both', expand=True)
+        
+        self.create_file_section(inner_frame)
+        self.create_column_section(inner_frame)
+        self.create_output_section(inner_frame)
+        self.create_action_section(inner_frame)
+    
+    def create_file_section(self, parent):
+        file_frame = ttk.LabelFrame(parent, text="文件选择", style='Card.TLabelframe', padding=15)
+        file_frame.pack(fill='x', pady=(0, 15))
+        
+        file_content = ttk.Frame(file_frame, style='Card.TFrame')
+        file_content.pack(fill='x')
+        
+        self.selected_file_label = ttk.Label(file_content, text="未选择文件", style='Subtitle.TLabel')
+        self.selected_file_label.pack(side='left', fill='x', expand=True)
+        
+        ttk.Button(file_content, text="浏览", style='Accent.TButton', 
+                  command=self.select_file, width=8).pack(side='right')
+    
+    def create_column_section(self, parent):
+        column_frame = ttk.LabelFrame(parent, text="选择金额列", style='Card.TLabelframe', padding=15)
+        column_frame.pack(fill='x', pady=(0, 15))
+        
+        btn_frame = ttk.Frame(column_frame, style='Card.TFrame')
+        btn_frame.pack(fill='x', pady=(0, 10))
+        
+        ttk.Button(btn_frame, text="全选", style='Secondary.TButton',
+                  command=self.select_all_columns, width=8).pack(side='left', padx=(0, 5))
+        ttk.Button(btn_frame, text="取消全选", style='Secondary.TButton',
+                  command=self.deselect_all_columns, width=8).pack(side='left')
+        
+        list_frame = ttk.Frame(column_frame, style='Card.TFrame')
+        list_frame.pack(fill='both', expand=True)
+        
+        scrollbar = ttk.Scrollbar(list_frame)
+        scrollbar.pack(side='right', fill='y')
+        
+        self.checkbox_frame = ttk.Frame(list_frame, style='Card.TFrame')
+        self.checkbox_frame.pack(fill='both', expand=True)
+        
+        self.column_vars = {}
+        self.column_checkboxes = {}
+    
+    def create_output_section(self, parent):
+        output_frame = ttk.LabelFrame(parent, text="输出设置", style='Card.TLabelframe', padding=15)
+        output_frame.pack(fill='x', pady=(0, 15))
+        
+        name_frame = ttk.Frame(output_frame, style='Card.TFrame')
+        name_frame.pack(fill='x', pady=(0, 10))
+        
+        ttk.Label(name_frame, text="文件名:", style='Subtitle.TLabel').pack(side='left', padx=(0, 10))
+        
+        self.output_name = ttk.Entry(name_frame, style='Card.TEntry')
+        self.output_name.pack(side='left', fill='x', expand=True)
         self.output_name.insert(0, "output")
         
-        ttk.Label(name_frame, text="格式:").pack(side='left', padx=5)
-        self.file_format = ttk.Combobox(name_frame, values=['.xlsx', '.csv'], width=6)
+        format_frame = ttk.Frame(output_frame, style='Card.TFrame')
+        format_frame.pack(fill='x', pady=(0, 10))
+        
+        ttk.Label(format_frame, text="输出格式:", style='Subtitle.TLabel').pack(side='left', padx=(0, 10))
+        
+        self.file_format = ttk.Combobox(format_frame, values=['.xlsx', '.csv'], 
+                                        style='Card.TCombobox', width=10, state='readonly')
         self.file_format.set('.xlsx')
-        self.file_format.pack(side='left', padx=5)
+        self.file_format.pack(side='left')
         
-        path_frame = ttk.Frame(output_frame)
-        path_frame.pack(fill='x', pady=5)
+        path_frame = ttk.Frame(output_frame, style='Card.TFrame')
+        path_frame.pack(fill='x')
         
-        self.path_label = ttk.Label(path_frame, text="未选择输出目录", foreground='gray')
-        self.path_label.pack(side='left', fill='x', expand=True, padx=5)
+        self.selected_path_label = ttk.Label(path_frame, text="未选择输出目录", style='Subtitle.TLabel')
+        self.selected_path_label.pack(side='left', fill='x', expand=True)
         
-        ttk.Button(path_frame, text="选择目录", command=self.select_output_dir).pack(side='right', padx=5)
+        ttk.Button(path_frame, text="浏览", style='Accent.TButton',
+                  command=self.select_output_dir, width=8).pack(side='right')
         
         self.output_dir = None
+    
+    def create_action_section(self, parent):
+        action_frame = ttk.LabelFrame(parent, text="操作", style='Card.TLabelframe', padding=15)
+        action_frame.pack(fill='x', pady=(0, 15))
         
-        btn_frame = ttk.Frame(self.root)
-        btn_frame.pack(fill='x', **padding_options)
-        
-        ttk.Button(btn_frame, text="开始转换", command=self.process_data, width=20).pack(pady=10)
-        
-        progress_frame = ttk.LabelFrame(self.root, text="进度", padding=10)
-        progress_frame.pack(fill='x', **padding_options)
+        progress_frame = ttk.Frame(action_frame, style='Card.TFrame')
+        progress_frame.pack(fill='x', pady=(0, 10))
         
         self.progress_var = tk.DoubleVar()
-        self.progress_bar = ttk.Progressbar(progress_frame, variable=self.progress_var, maximum=100)
+        self.progress_bar = ttk.Progressbar(progress_frame, variable=self.progress_var, 
+                                             maximum=100, style='Custom.Horizontal.TProgressbar')
         self.progress_bar.pack(fill='x')
         
-        self.status_label = ttk.Label(progress_frame, text="就绪", foreground='gray')
-        self.status_label.pack(pady=5)
+        self.status_label = ttk.Label(action_frame, text="就绪", style='Info.TLabel')
+        self.status_label.pack(pady=(0, 15))
+        
+        self.process_btn = ttk.Button(action_frame, text="开始转换", style='Success.TButton',
+                                      command=self.process_data)
+        self.process_btn.pack(fill='x')
     
     def select_file(self):
         file_types = [
@@ -96,7 +330,7 @@ class FinanceTool:
         
         if file_path:
             self.file_path = file_path
-            self.file_label.config(text=os.path.basename(file_path), foreground='black')
+            self.selected_file_label.config(text=os.path.basename(file_path))
             self.load_columns()
     
     def load_columns(self):
@@ -106,31 +340,71 @@ class FinanceTool:
             if ext == '.xlsx':
                 self.df = pd.read_excel(self.file_path)
             elif ext == '.csv':
-                self.df = pd.read_csv(self.file_path, encoding='utf-8')
+                try:
+                    self.df = pd.read_csv(self.file_path, encoding='utf-8')
+                except UnicodeDecodeError:
+                    self.df = pd.read_csv(self.file_path, encoding='gbk')
             else:
                 messagebox.showerror("错误", "不支持的文件格式")
                 return
             
-            self.column_listbox.delete(0, tk.END)
-            for col in self.df.columns:
-                self.column_listbox.insert(tk.END, col)
+            self.file_info_label.config(text=f"已加载: {os.path.basename(self.file_path)}")
+            self.row_count_label.config(text=f"共 {len(self.df)} 行")
+            self.col_count_label.config(text=f"共 {len(self.df.columns)} 列")
             
-            self.status_label.config(text=f"已加载文件，共 {len(self.df)} 行数据")
+            self.update_treeview()
+            self.update_column_checkboxes()
+            
+            self.status_label.config(text="文件已加载，请选择要转换的列")
             
         except Exception as e:
             messagebox.showerror("错误", f"读取文件失败: {str(e)}")
     
+    def update_treeview(self):
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        
+        columns = list(self.df.columns)
+        self.tree['columns'] = columns
+        
+        for col in columns:
+            self.tree.heading(col, text=col, anchor='w')
+            self.tree.column(col, width=120, minwidth=80, anchor='w')
+        
+        preview_rows = self.df.head(100)
+        for _, row in preview_rows.iterrows():
+            values = [str(v) if pd.notna(v) else '' for v in row]
+            self.tree.insert('', 'end', values=values)
+    
+    def update_column_checkboxes(self):
+        for widget in self.checkbox_frame.winfo_children():
+            widget.destroy()
+        
+        self.column_vars = {}
+        self.column_checkboxes = {}
+        
+        for col in self.df.columns:
+            var = tk.BooleanVar()
+            self.column_vars[col] = var
+            
+            cb = ttk.Checkbutton(self.checkbox_frame, text=col, variable=var,
+                                style='Checkbutton.TCheckbutton')
+            cb.pack(anchor='w', pady=2)
+            self.column_checkboxes[col] = cb
+    
     def select_all_columns(self):
-        self.column_listbox.select_set(0, tk.END)
+        for var in self.column_vars.values():
+            var.set(True)
     
     def deselect_all_columns(self):
-        self.column_listbox.select_clear(0, tk.END)
+        for var in self.column_vars.values():
+            var.set(False)
     
     def select_output_dir(self):
         dir_path = filedialog.askdirectory(title='选择输出目录')
         if dir_path:
             self.output_dir = dir_path
-            self.path_label.config(text=dir_path, foreground='black')
+            self.selected_path_label.config(text=dir_path)
     
     def number_to_chinese(self, num):
         if pd.isna(num) or num == '':
@@ -211,8 +485,8 @@ class FinanceTool:
             messagebox.showwarning("警告", "请先选择数据文件")
             return
         
-        selected_indices = self.column_listbox.curselection()
-        if not selected_indices:
+        selected_columns = [col for col, var in self.column_vars.items() if var.get()]
+        if not selected_columns:
             messagebox.showwarning("警告", "请选择要转换的金额列")
             return
         
@@ -229,8 +503,6 @@ class FinanceTool:
             self.progress_var.set(0)
             self.status_label.config(text="正在处理...")
             self.root.update()
-            
-            selected_columns = [self.column_listbox.get(i) for i in selected_indices]
             
             result_df = self.df.copy()
             
@@ -266,9 +538,6 @@ class FinanceTool:
 
 def main():
     root = tk.Tk()
-    
-    style = ttk.Style()
-    style.theme_use('clam')
     
     app = FinanceTool(root)
     root.mainloop()
