@@ -1,5 +1,6 @@
-import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+import customtkinter as ctk
+from tkinter import filedialog, messagebox
+from tkinter import ttk
 import pandas as pd
 import os
 
@@ -8,217 +9,194 @@ class FinanceTool:
     def __init__(self, root):
         self.root = root
         self.root.title("财务金额大写转换工具")
-        self.root.geometry("1400x800")
-        self.root.resizable(True, True)
+        self.root.geometry("1600x900")
+        self.root.minsize(1400, 800)
+        
+        ctk.set_appearance_mode("light")
+        ctk.set_default_color_theme("blue")
         
         self.file_path = None
         self.df = None
         self.selected_columns = []
-        self.tree_columns = []
+        self.column_vars = {}
         
-        self.setup_styles()
+        self.colors = {
+            'bg': '#f8fafc',
+            'card_bg': '#ffffff',
+            'sidebar_bg': '#1e293b',
+            'sidebar_hover': '#334155',
+            'text_primary': '#0f172a',
+            'text_secondary': '#64748b',
+            'text_sidebar': '#f1f5f9',
+            'accent': '#3b82f6',
+            'accent_hover': '#2563eb',
+            'success': '#22c55e',
+            'success_hover': '#16a34a',
+            'warning': '#f59e0b',
+            'danger': '#ef4444',
+            'border': '#e2e8f0',
+            'table_header_bg': '#f1f5f9',
+            'table_odd_bg': '#ffffff',
+            'table_even_bg': '#f8fafc',
+        }
+        
         self.create_layout()
     
-    def setup_styles(self):
+    def create_layout(self):
+        self.root.configure(fg_color=self.colors['bg'])
+        
+        main_container = ctk.CTkFrame(self.root, fg_color=self.colors['bg'], corner_radius=0)
+        main_container.pack(fill="both", expand=True, padx=30, pady=30)
+        
+        main_container.grid_columnconfigure(0, weight=3)
+        main_container.grid_columnconfigure(1, weight=0)
+        main_container.grid_columnconfigure(2, weight=1)
+        main_container.grid_rowconfigure(0, weight=1)
+        
+        left_frame = ctk.CTkFrame(main_container, fg_color=self.colors['card_bg'], corner_radius=16)
+        left_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 15))
+        
+        separator = ctk.CTkFrame(main_container, fg_color=self.colors['border'], width=2)
+        separator.grid(row=0, column=1, sticky="ns")
+        
+        right_frame = ctk.CTkFrame(main_container, fg_color=self.colors['card_bg'], corner_radius=16)
+        right_frame.grid(row=0, column=2, sticky="nsew", padx=(15, 0))
+        
+        self.create_preview_panel(left_frame)
+        self.create_control_panel(right_frame)
+    
+    def create_preview_panel(self, parent):
+        header = ctk.CTkFrame(parent, fg_color="transparent", corner_radius=0)
+        header.pack(fill="x", padx=25, pady=(25, 15))
+        
+        title_frame = ctk.CTkFrame(header, fg_color="transparent")
+        title_frame.pack(fill="x")
+        
+        title = ctk.CTkLabel(
+            title_frame,
+            text="数据预览",
+            font=ctk.CTkFont(size=22, weight="bold"),
+            text_color=self.colors['text_primary']
+        )
+        title.pack(side="left")
+        
+        self.file_info_label = ctk.CTkLabel(
+            title_frame,
+            text="请选择文件开始",
+            font=ctk.CTkFont(size=13),
+            text_color=self.colors['text_secondary']
+        )
+        self.file_info_label.pack(side="right")
+        
+        stats_frame = ctk.CTkFrame(header, fg_color="transparent")
+        stats_frame.pack(fill="x", pady=(10, 0))
+        
+        self.row_stat = ctk.CTkLabel(
+            stats_frame,
+            text="",
+            font=ctk.CTkFont(size=12),
+            text_color=self.colors['accent']
+        )
+        self.row_stat.pack(side="left")
+        
+        self.col_stat = ctk.CTkLabel(
+            stats_frame,
+            text="",
+            font=ctk.CTkFont(size=12),
+            text_color=self.colors['accent']
+        )
+        self.col_stat.pack(side="right")
+        
+        separator = ctk.CTkFrame(parent, fg_color=self.colors['border'], height=1)
+        separator.pack(fill="x", padx=25)
+        
+        tree_container = ctk.CTkFrame(parent, fg_color="transparent")
+        tree_container.pack(fill="both", expand=True, padx=25, pady=20)
+        
         style = ttk.Style()
         style.theme_use('clam')
         
-        colors = {
-            'bg_main': '#f5f7fa',
-            'bg_card': '#ffffff',
-            'bg_sidebar': '#2c3e50',
-            'bg_sidebar_hover': '#34495e',
-            'text_main': '#2c3e50',
-            'text_light': '#7f8c8d',
-            'text_white': '#ecf0f1',
-            'accent': '#3498db',
-            'accent_hover': '#2980b9',
-            'success': '#27ae60',
-            'success_hover': '#219a52',
-            'warning': '#f39c12',
-            'danger': '#e74c3c',
-            'border': '#e0e6ed',
-        }
+        style.configure(
+            'Custom.Treeview',
+            background=self.colors['card_bg'],
+            foreground=self.colors['text_primary'],
+            fieldbackground=self.colors['card_bg'],
+            rowheight=38,
+            font=('SF Pro Display', 12),
+            borderwidth=0,
+            relief='flat'
+        )
         
-        self.colors = colors
+        style.configure(
+            'Custom.Treeview.Heading',
+            background=self.colors['table_header_bg'],
+            foreground=self.colors['text_primary'],
+            font=('SF Pro Display', 12, 'bold'),
+            padding=(15, 12),
+            borderwidth=0,
+            relief='flat'
+        )
         
-        style.configure('Main.TFrame', background=colors['bg_main'])
+        style.map(
+            'Custom.Treeview',
+            background=[('selected', self.colors['accent'])],
+            foreground=[('selected', '#ffffff')]
+        )
         
-        style.configure('Card.TFrame', background=colors['bg_card'])
-        style.configure('Card.TLabelframe', background=colors['bg_card'])
-        style.configure('Card.TLabelframe.Label', 
-                       background=colors['bg_card'],
-                       foreground=colors['text_main'],
-                       font=('Microsoft YaHei UI', 12, 'bold'))
+        style.layout(
+            'Custom.Treeview',
+            [('Custom.Treeview.treearea', {'sticky': 'nswe'})]
+        )
         
-        style.configure('Accent.TButton',
-                       background=colors['accent'],
-                       foreground='white',
-                       font=('Microsoft YaHei UI', 11),
-                       padding=(20, 10))
-        style.map('Accent.TButton',
-                 background=[('active', colors['accent_hover']), ('pressed', colors['accent_hover'])])
+        tree_scroll_y = ctk.CTkScrollbar(tree_container, orientation="vertical")
+        tree_scroll_x = ctk.CTkScrollbar(tree_container, orientation="horizontal")
         
-        style.configure('Success.TButton',
-                       background=colors['success'],
-                       foreground='white',
-                       font=('Microsoft YaHei UI', 11, 'bold'),
-                       padding=(30, 12))
-        style.map('Success.TButton',
-                 background=[('active', colors['success_hover']), ('pressed', colors['success_hover'])])
+        self.tree = ttk.Treeview(
+            tree_container,
+            yscrollcommand=tree_scroll_y.set,
+            xscrollcommand=tree_scroll_x.set,
+            show='headings',
+            selectmode='none',
+            style='Custom.Treeview'
+        )
         
-        style.configure('Secondary.TButton',
-                       background=colors['bg_card'],
-                       foreground=colors['text_main'],
-                       font=('Microsoft YaHei UI', 10),
-                       padding=(15, 8),
-                       relief='solid',
-                       borderwidth=1)
-        style.map('Secondary.TButton',
-                 background=[('active', colors['bg_main'])],
-                 relief=[('pressed', 'sunken')])
+        tree_scroll_y.configure(command=self.tree.yview)
+        tree_scroll_x.configure(command=self.tree.xview)
         
-        style.configure('Title.TLabel',
-                       background=colors['bg_card'],
-                       foreground=colors['text_main'],
-                       font=('Microsoft YaHei UI', 14, 'bold'))
-        
-        style.configure('Subtitle.TLabel',
-                       background=colors['bg_card'],
-                       foreground=colors['text_light'],
-                       font=('Microsoft YaHei UI', 10))
-        
-        style.configure('Info.TLabel',
-                       background=colors['bg_card'],
-                       foreground=colors['accent'],
-                       font=('Microsoft YaHei UI', 10))
-        
-        style.configure('Treeview',
-                       background=colors['bg_card'],
-                       foreground=colors['text_main'],
-                       fieldbackground=colors['bg_card'],
-                       rowheight=30,
-                       font=('Microsoft YaHei UI', 10),
-                       borderwidth=0,
-                       relief='flat')
-        
-        style.configure('Treeview.Heading',
-                       background=colors['bg_main'],
-                       foreground=colors['text_main'],
-                       font=('Microsoft YaHei UI', 10, 'bold'),
-                       padding=(10, 8),
-                       relief='flat')
-        
-        style.map('Treeview',
-                 background=[('selected', colors['accent'])],
-                 foreground=[('selected', 'white')])
-        
-        style.configure('Custom.Horizontal.TProgressbar',
-                       background=colors['accent'],
-                       troughcolor=colors['bg_main'],
-                       borderwidth=0,
-                       relief='flat')
-        
-        style.configure('Checkbutton.TCheckbutton',
-                       background=colors['bg_card'],
-                       foreground=colors['text_main'],
-                       font=('Microsoft YaHei UI', 10))
-        
-        style.configure('Card.TEntry',
-                       fieldbackground=colors['bg_main'],
-                       foreground=colors['text_main'],
-                       borderwidth=1,
-                       relief='solid',
-                       padding=(10, 8),
-                       font=('Microsoft YaHei UI', 10))
-        
-        style.configure('Card.TCombobox',
-                       fieldbackground=colors['bg_main'],
-                       foreground=colors['text_main'],
-                       background=colors['bg_card'],
-                       borderwidth=1,
-                       relief='solid',
-                       padding=(10, 8),
-                       font=('Microsoft YaHei UI', 10))
-    
-    def create_layout(self):
-        self.root.configure(background=self.colors['bg_main'])
-        
-        main_container = ttk.Frame(self.root, style='Main.TFrame', padding=20)
-        main_container.pack(fill='both', expand=True)
-        
-        paned_window = ttk.PanedWindow(main_container, orient='horizontal')
-        paned_window.pack(fill='both', expand=True)
-        
-        left_panel = ttk.Frame(paned_window, style='Card.TFrame', padding=0)
-        right_panel = ttk.Frame(paned_window, style='Main.TFrame', padding=0)
-        
-        paned_window.add(left_panel, weight=3)
-        paned_window.add(right_panel, weight=1)
-        
-        self.create_preview_panel(left_panel)
-        self.create_control_panel(right_panel)
-    
-    def create_preview_panel(self, parent):
-        header_frame = ttk.Frame(parent, style='Card.TFrame', padding=(20, 15))
-        header_frame.pack(fill='x')
-        
-        title_frame = ttk.Frame(header_frame, style='Card.TFrame')
-        title_frame.pack(fill='x')
-        
-        ttk.Label(title_frame, text="数据预览", style='Title.TLabel').pack(side='left')
-        
-        self.file_info_label = ttk.Label(title_frame, text="请选择文件开始", style='Subtitle.TLabel')
-        self.file_info_label.pack(side='right')
-        
-        ttk.Separator(parent, orient='horizontal').pack(fill='x')
-        
-        tree_frame = ttk.Frame(parent, style='Card.TFrame')
-        tree_frame.pack(fill='both', expand=True, padx=5, pady=5)
-        
-        tree_scroll_y = ttk.Scrollbar(tree_frame, orient='vertical')
-        tree_scroll_x = ttk.Scrollbar(tree_frame, orient='horizontal')
-        
-        self.tree = ttk.Treeview(tree_frame,
-                                  yscrollcommand=tree_scroll_y.set,
-                                  xscrollcommand=tree_scroll_x.set,
-                                  show='headings',
-                                  selectmode='none')
-        
-        tree_scroll_y.config(command=self.tree.yview)
-        tree_scroll_x.config(command=self.tree.xview)
-        
-        tree_scroll_y.pack(side='right', fill='y')
-        tree_scroll_x.pack(side='bottom', fill='x')
-        self.tree.pack(side='left', fill='both', expand=True)
-        
-        footer_frame = ttk.Frame(parent, style='Card.TFrame', padding=(20, 10))
-        footer_frame.pack(fill='x')
-        
-        self.row_count_label = ttk.Label(footer_frame, text="", style='Info.TLabel')
-        self.row_count_label.pack(side='left')
-        
-        self.col_count_label = ttk.Label(footer_frame, text="", style='Info.TLabel')
-        self.col_count_label.pack(side='right')
+        tree_scroll_x.pack(side="bottom", fill="x", pady=(5, 0))
+        tree_scroll_y.pack(side="right", fill="y", padx=(5, 0))
+        self.tree.pack(side="left", fill="both", expand=True)
     
     def create_control_panel(self, parent):
-        canvas = tk.Canvas(parent, bg=self.colors['bg_main'], highlightthickness=0)
-        scrollbar = ttk.Scrollbar(parent, orient='vertical', command=canvas.yview)
-        scrollable_frame = ttk.Frame(canvas, style='Main.TFrame')
+        canvas = ctk.CTkCanvas(
+            parent,
+            bg=self.colors['card_bg'],
+            highlightthickness=0
+        )
+        scrollbar = ctk.CTkScrollbar(parent, orientation="vertical", command=canvas.yview)
+        scrollable_frame = ctk.CTkFrame(canvas, fg_color="transparent")
         
         scrollable_frame.bind(
             "<Configure>",
             lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
         )
         
-        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw", width=400)
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw", width=380)
         canvas.configure(yscrollcommand=scrollbar.set)
         
-        scrollbar.pack(side='right', fill='y')
-        canvas.pack(side='left', fill='both', expand=True)
+        scrollbar.pack(side="right", fill="y", padx=(0, 10), pady=25)
+        canvas.pack(side="left", fill="both", expand=True, padx=(25, 0), pady=25)
         
-        inner_frame = ttk.Frame(scrollable_frame, style='Main.TFrame', padding=10)
-        inner_frame.pack(fill='both', expand=True)
+        inner_frame = ctk.CTkFrame(scrollable_frame, fg_color="transparent")
+        inner_frame.pack(fill="both", expand=True)
+        
+        title = ctk.CTkLabel(
+            inner_frame,
+            text="操作面板",
+            font=ctk.CTkFont(size=20, weight="bold"),
+            text_color=self.colors['text_primary']
+        )
+        title.pack(anchor="w", pady=(0, 20))
         
         self.create_file_section(inner_frame)
         self.create_column_section(inner_frame)
@@ -226,94 +204,261 @@ class FinanceTool:
         self.create_action_section(inner_frame)
     
     def create_file_section(self, parent):
-        file_frame = ttk.LabelFrame(parent, text="文件选择", style='Card.TLabelframe', padding=15)
-        file_frame.pack(fill='x', pady=(0, 15))
+        section = ctk.CTkFrame(parent, fg_color=self.colors['bg'], corner_radius=12)
+        section.pack(fill="x", pady=(0, 15))
         
-        file_content = ttk.Frame(file_frame, style='Card.TFrame')
-        file_content.pack(fill='x')
+        header = ctk.CTkFrame(section, fg_color="transparent")
+        header.pack(fill="x", padx=18, pady=(18, 12))
         
-        self.selected_file_label = ttk.Label(file_content, text="未选择文件", style='Subtitle.TLabel')
-        self.selected_file_label.pack(side='left', fill='x', expand=True)
+        title = ctk.CTkLabel(
+            header,
+            text="📁 文件选择",
+            font=ctk.CTkFont(size=15, weight="semibold"),
+            text_color=self.colors['text_primary']
+        )
+        title.pack(side="left")
         
-        ttk.Button(file_content, text="浏览", style='Accent.TButton', 
-                  command=self.select_file, width=8).pack(side='right')
+        content = ctk.CTkFrame(section, fg_color="transparent")
+        content.pack(fill="x", padx=18, pady=(0, 18))
+        
+        file_info_frame = ctk.CTkFrame(content, fg_color="transparent")
+        file_info_frame.pack(fill="x", pady=(0, 12))
+        
+        self.selected_file_label = ctk.CTkLabel(
+            file_info_frame,
+            text="未选择文件",
+            font=ctk.CTkFont(size=13),
+            text_color=self.colors['text_secondary']
+        )
+        self.selected_file_label.pack(side="left")
+        
+        browse_btn = ctk.CTkButton(
+            content,
+            text="选择文件",
+            font=ctk.CTkFont(size=14, weight="medium"),
+            height=42,
+            corner_radius=10,
+            fg_color=self.colors['accent'],
+            hover_color=self.colors['accent_hover'],
+            command=self.select_file
+        )
+        browse_btn.pack(fill="x")
     
     def create_column_section(self, parent):
-        column_frame = ttk.LabelFrame(parent, text="选择金额列", style='Card.TLabelframe', padding=15)
-        column_frame.pack(fill='x', pady=(0, 15))
+        section = ctk.CTkFrame(parent, fg_color=self.colors['bg'], corner_radius=12)
+        section.pack(fill="x", pady=(0, 15))
         
-        btn_frame = ttk.Frame(column_frame, style='Card.TFrame')
-        btn_frame.pack(fill='x', pady=(0, 10))
+        header = ctk.CTkFrame(section, fg_color="transparent")
+        header.pack(fill="x", padx=18, pady=(18, 12))
         
-        ttk.Button(btn_frame, text="全选", style='Secondary.TButton',
-                  command=self.select_all_columns, width=8).pack(side='left', padx=(0, 5))
-        ttk.Button(btn_frame, text="取消全选", style='Secondary.TButton',
-                  command=self.deselect_all_columns, width=8).pack(side='left')
+        title = ctk.CTkLabel(
+            header,
+            text="📊 选择金额列",
+            font=ctk.CTkFont(size=15, weight="semibold"),
+            text_color=self.colors['text_primary']
+        )
+        title.pack(side="left")
         
-        list_frame = ttk.Frame(column_frame, style='Card.TFrame')
-        list_frame.pack(fill='both', expand=True)
+        btn_frame = ctk.CTkFrame(section, fg_color="transparent")
+        btn_frame.pack(fill="x", padx=18, pady=(0, 12))
         
-        scrollbar = ttk.Scrollbar(list_frame)
-        scrollbar.pack(side='right', fill='y')
+        select_all_btn = ctk.CTkButton(
+            btn_frame,
+            text="全选",
+            font=ctk.CTkFont(size=12),
+            height=32,
+            corner_radius=8,
+            fg_color="transparent",
+            border_width=1,
+            border_color=self.colors['border'],
+            text_color=self.colors['text_primary'],
+            hover_color=self.colors['bg'],
+            command=self.select_all_columns,
+            width=70
+        )
+        select_all_btn.pack(side="left", padx=(0, 8))
         
-        self.checkbox_frame = ttk.Frame(list_frame, style='Card.TFrame')
-        self.checkbox_frame.pack(fill='both', expand=True)
+        deselect_all_btn = ctk.CTkButton(
+            btn_frame,
+            text="取消全选",
+            font=ctk.CTkFont(size=12),
+            height=32,
+            corner_radius=8,
+            fg_color="transparent",
+            border_width=1,
+            border_color=self.colors['border'],
+            text_color=self.colors['text_primary'],
+            hover_color=self.colors['bg'],
+            command=self.deselect_all_columns,
+            width=70
+        )
+        deselect_all_btn.pack(side="left")
         
-        self.column_vars = {}
-        self.column_checkboxes = {}
+        checkbox_container = ctk.CTkFrame(section, fg_color=self.colors['card_bg'], corner_radius=8)
+        checkbox_container.pack(fill="x", padx=18, pady=(0, 18))
+        
+        self.checkbox_frame = ctk.CTkFrame(checkbox_container, fg_color="transparent")
+        self.checkbox_frame.pack(fill="x", padx=12, pady=12)
+        
+        placeholder = ctk.CTkLabel(
+            self.checkbox_frame,
+            text="请先选择文件",
+            font=ctk.CTkFont(size=12),
+            text_color=self.colors['text_secondary']
+        )
+        placeholder.pack(pady=20)
     
     def create_output_section(self, parent):
-        output_frame = ttk.LabelFrame(parent, text="输出设置", style='Card.TLabelframe', padding=15)
-        output_frame.pack(fill='x', pady=(0, 15))
+        section = ctk.CTkFrame(parent, fg_color=self.colors['bg'], corner_radius=12)
+        section.pack(fill="x", pady=(0, 15))
         
-        name_frame = ttk.Frame(output_frame, style='Card.TFrame')
-        name_frame.pack(fill='x', pady=(0, 10))
+        header = ctk.CTkFrame(section, fg_color="transparent")
+        header.pack(fill="x", padx=18, pady=(18, 12))
         
-        ttk.Label(name_frame, text="文件名:", style='Subtitle.TLabel').pack(side='left', padx=(0, 10))
+        title = ctk.CTkLabel(
+            header,
+            text="💾 输出设置",
+            font=ctk.CTkFont(size=15, weight="semibold"),
+            text_color=self.colors['text_primary']
+        )
+        title.pack(side="left")
         
-        self.output_name = ttk.Entry(name_frame, style='Card.TEntry')
-        self.output_name.pack(side='left', fill='x', expand=True)
+        content = ctk.CTkFrame(section, fg_color="transparent")
+        content.pack(fill="x", padx=18, pady=(0, 18))
+        
+        name_frame = ctk.CTkFrame(content, fg_color="transparent")
+        name_frame.pack(fill="x", pady=(0, 12))
+        
+        name_label = ctk.CTkLabel(
+            name_frame,
+            text="文件名:",
+            font=ctk.CTkFont(size=13),
+            text_color=self.colors['text_secondary']
+        )
+        name_label.pack(side="left", padx=(0, 10))
+        
+        self.output_name = ctk.CTkEntry(
+            name_frame,
+            placeholder_text="输入文件名",
+            font=ctk.CTkFont(size=13),
+            height=40,
+            corner_radius=8,
+            border_width=1,
+            border_color=self.colors['border'],
+            fg_color=self.colors['card_bg'],
+            text_color=self.colors['text_primary'],
+            placeholder_text_color=self.colors['text_secondary']
+        )
+        self.output_name.pack(side="left", fill="x", expand=True)
         self.output_name.insert(0, "output")
         
-        format_frame = ttk.Frame(output_frame, style='Card.TFrame')
-        format_frame.pack(fill='x', pady=(0, 10))
+        format_frame = ctk.CTkFrame(content, fg_color="transparent")
+        format_frame.pack(fill="x", pady=(0, 12))
         
-        ttk.Label(format_frame, text="输出格式:", style='Subtitle.TLabel').pack(side='left', padx=(0, 10))
+        format_label = ctk.CTkLabel(
+            format_frame,
+            text="输出格式:",
+            font=ctk.CTkFont(size=13),
+            text_color=self.colors['text_secondary']
+        )
+        format_label.pack(side="left", padx=(0, 10))
         
-        self.file_format = ttk.Combobox(format_frame, values=['.xlsx', '.csv'], 
-                                        style='Card.TCombobox', width=10, state='readonly')
+        self.file_format = ctk.CTkComboBox(
+            format_frame,
+            values=['.xlsx', '.csv'],
+            font=ctk.CTkFont(size=13),
+            height=40,
+            corner_radius=8,
+            border_width=1,
+            border_color=self.colors['border'],
+            fg_color=self.colors['card_bg'],
+            text_color=self.colors['text_primary'],
+            button_color=self.colors['accent'],
+            button_hover_color=self.colors['accent_hover'],
+            dropdown_fg_color=self.colors['card_bg'],
+            dropdown_hover_color=self.colors['bg'],
+            dropdown_text_color=self.colors['text_primary'],
+            state='readonly'
+        )
         self.file_format.set('.xlsx')
-        self.file_format.pack(side='left')
+        self.file_format.pack(side="left")
         
-        path_frame = ttk.Frame(output_frame, style='Card.TFrame')
-        path_frame.pack(fill='x')
+        path_frame = ctk.CTkFrame(content, fg_color="transparent")
+        path_frame.pack(fill="x", pady=(0, 12))
         
-        self.selected_path_label = ttk.Label(path_frame, text="未选择输出目录", style='Subtitle.TLabel')
-        self.selected_path_label.pack(side='left', fill='x', expand=True)
+        self.selected_path_label = ctk.CTkLabel(
+            path_frame,
+            text="未选择输出目录",
+            font=ctk.CTkFont(size=13),
+            text_color=self.colors['text_secondary']
+        )
+        self.selected_path_label.pack(side="left", fill="x", expand=True)
         
-        ttk.Button(path_frame, text="浏览", style='Accent.TButton',
-                  command=self.select_output_dir, width=8).pack(side='right')
+        browse_path_btn = ctk.CTkButton(
+            path_frame,
+            text="浏览",
+            font=ctk.CTkFont(size=13),
+            height=40,
+            corner_radius=8,
+            fg_color=self.colors['accent'],
+            hover_color=self.colors['accent_hover'],
+            command=self.select_output_dir,
+            width=80
+        )
+        browse_path_btn.pack(side="right", padx=(10, 0))
         
         self.output_dir = None
     
     def create_action_section(self, parent):
-        action_frame = ttk.LabelFrame(parent, text="操作", style='Card.TLabelframe', padding=15)
-        action_frame.pack(fill='x', pady=(0, 15))
+        section = ctk.CTkFrame(parent, fg_color=self.colors['bg'], corner_radius=12)
+        section.pack(fill="x")
         
-        progress_frame = ttk.Frame(action_frame, style='Card.TFrame')
-        progress_frame.pack(fill='x', pady=(0, 10))
+        header = ctk.CTkFrame(section, fg_color="transparent")
+        header.pack(fill="x", padx=18, pady=(18, 12))
         
-        self.progress_var = tk.DoubleVar()
-        self.progress_bar = ttk.Progressbar(progress_frame, variable=self.progress_var, 
-                                             maximum=100, style='Custom.Horizontal.TProgressbar')
-        self.progress_bar.pack(fill='x')
+        title = ctk.CTkLabel(
+            header,
+            text="⚡ 操作",
+            font=ctk.CTkFont(size=15, weight="semibold"),
+            text_color=self.colors['text_primary']
+        )
+        title.pack(side="left")
         
-        self.status_label = ttk.Label(action_frame, text="就绪", style='Info.TLabel')
-        self.status_label.pack(pady=(0, 15))
+        content = ctk.CTkFrame(section, fg_color="transparent")
+        content.pack(fill="x", padx=18, pady=(0, 18))
         
-        self.process_btn = ttk.Button(action_frame, text="开始转换", style='Success.TButton',
-                                      command=self.process_data)
-        self.process_btn.pack(fill='x')
+        progress_frame = ctk.CTkFrame(content, fg_color="transparent")
+        progress_frame.pack(fill="x", pady=(0, 12))
+        
+        self.progress_bar = ctk.CTkProgressBar(
+            progress_frame,
+            height=8,
+            corner_radius=4,
+            fg_color=self.colors['border'],
+            progress_color=self.colors['accent']
+        )
+        self.progress_bar.pack(fill="x")
+        self.progress_bar.set(0)
+        
+        self.status_label = ctk.CTkLabel(
+            content,
+            text="就绪",
+            font=ctk.CTkFont(size=13),
+            text_color=self.colors['text_secondary']
+        )
+        self.status_label.pack(anchor="w", pady=(0, 15))
+        
+        self.process_btn = ctk.CTkButton(
+            content,
+            text="开始转换",
+            font=ctk.CTkFont(size=15, weight="bold"),
+            height=50,
+            corner_radius=12,
+            fg_color=self.colors['success'],
+            hover_color=self.colors['success_hover'],
+            command=self.process_data
+        )
+        self.process_btn.pack(fill="x")
     
     def select_file(self):
         file_types = [
@@ -330,7 +475,7 @@ class FinanceTool:
         
         if file_path:
             self.file_path = file_path
-            self.selected_file_label.config(text=os.path.basename(file_path))
+            self.selected_file_label.configure(text=os.path.basename(file_path))
             self.load_columns()
     
     def load_columns(self):
@@ -348,14 +493,14 @@ class FinanceTool:
                 messagebox.showerror("错误", "不支持的文件格式")
                 return
             
-            self.file_info_label.config(text=f"已加载: {os.path.basename(self.file_path)}")
-            self.row_count_label.config(text=f"共 {len(self.df)} 行")
-            self.col_count_label.config(text=f"共 {len(self.df.columns)} 列")
+            self.file_info_label.configure(text=f"已加载: {os.path.basename(self.file_path)}")
+            self.row_stat.configure(text=f"📋 共 {len(self.df)} 行数据")
+            self.col_stat.configure(text=f"📊 共 {len(self.df.columns)} 列")
             
             self.update_treeview()
             self.update_column_checkboxes()
             
-            self.status_label.config(text="文件已加载，请选择要转换的列")
+            self.status_label.configure(text="✅ 文件已加载，请选择要转换的列", text_color=self.colors['success'])
             
         except Exception as e:
             messagebox.showerror("错误", f"读取文件失败: {str(e)}")
@@ -369,28 +514,44 @@ class FinanceTool:
         
         for col in columns:
             self.tree.heading(col, text=col, anchor='w')
-            self.tree.column(col, width=120, minwidth=80, anchor='w')
+            self.tree.column(col, width=140, minwidth=80, anchor='w')
         
         preview_rows = self.df.head(100)
-        for _, row in preview_rows.iterrows():
+        for idx, (_, row) in enumerate(preview_rows.iterrows()):
             values = [str(v) if pd.notna(v) else '' for v in row]
-            self.tree.insert('', 'end', values=values)
+            if idx % 2 == 0:
+                self.tree.insert('', 'end', values=values, tags=('evenrow',))
+            else:
+                self.tree.insert('', 'end', values=values, tags=('oddrow',))
+        
+        self.tree.tag_configure('oddrow', background=self.colors['table_odd_bg'])
+        self.tree.tag_configure('evenrow', background=self.colors['table_even_bg'])
     
     def update_column_checkboxes(self):
         for widget in self.checkbox_frame.winfo_children():
             widget.destroy()
         
         self.column_vars = {}
-        self.column_checkboxes = {}
         
         for col in self.df.columns:
-            var = tk.BooleanVar()
+            var = ctk.BooleanVar()
             self.column_vars[col] = var
             
-            cb = ttk.Checkbutton(self.checkbox_frame, text=col, variable=var,
-                                style='Checkbutton.TCheckbutton')
-            cb.pack(anchor='w', pady=2)
-            self.column_checkboxes[col] = cb
+            cb = ctk.CTkCheckBox(
+                self.checkbox_frame,
+                text=col,
+                variable=var,
+                font=ctk.CTkFont(size=13),
+                text_color=self.colors['text_primary'],
+                fg_color=self.colors['accent'],
+                hover_color=self.colors['accent_hover'],
+                border_width=2,
+                border_color=self.colors['border'],
+                checkbox_width=20,
+                checkbox_height=20,
+                corner_radius=4
+            )
+            cb.pack(anchor="w", pady=6)
     
     def select_all_columns(self):
         for var in self.column_vars.values():
@@ -404,7 +565,7 @@ class FinanceTool:
         dir_path = filedialog.askdirectory(title='选择输出目录')
         if dir_path:
             self.output_dir = dir_path
-            self.selected_path_label.config(text=dir_path)
+            self.selected_path_label.configure(text=dir_path)
     
     def number_to_chinese(self, num):
         if pd.isna(num) or num == '':
@@ -500,8 +661,8 @@ class FinanceTool:
             return
         
         try:
-            self.progress_var.set(0)
-            self.status_label.config(text="正在处理...")
+            self.progress_bar.set(0)
+            self.status_label.configure(text="🔄 正在处理...", text_color=self.colors['warning'])
             self.root.update()
             
             result_df = self.df.copy()
@@ -514,8 +675,8 @@ class FinanceTool:
                 result_df[new_col_name] = result_df[col].apply(lambda x: self.number_to_chinese(x))
                 
                 current += len(result_df)
-                progress = (current / total) * 80
-                self.progress_var.set(progress)
+                progress = (current / total) * 0.8
+                self.progress_bar.set(progress)
                 self.root.update()
             
             file_format = self.file_format.get()
@@ -526,18 +687,18 @@ class FinanceTool:
             else:
                 result_df.to_csv(output_path, index=False, encoding='utf-8-sig')
             
-            self.progress_var.set(100)
-            self.status_label.config(text="转换完成！")
+            self.progress_bar.set(1)
+            self.status_label.configure(text="✅ 转换完成！", text_color=self.colors['success'])
             
             messagebox.showinfo("成功", f"文件已保存至:\n{output_path}")
             
         except Exception as e:
             messagebox.showerror("错误", f"处理失败: {str(e)}")
-            self.status_label.config(text="处理失败")
+            self.status_label.configure(text="❌ 处理失败", text_color=self.colors['danger'])
 
 
 def main():
-    root = tk.Tk()
+    root = ctk.CTk()
     
     app = FinanceTool(root)
     root.mainloop()
